@@ -14,7 +14,7 @@ class OrderCreate(BaseModel):
     product_id: PositiveInteger
     quantity: PositiveInteger
     delivery_address: Annotated[
-        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300, pattern=r"^[^\x00]*$")
     ]
 
 

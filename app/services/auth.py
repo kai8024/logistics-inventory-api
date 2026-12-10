@@ -2,13 +2,10 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core.errors import ConflictError
 from app.core.security import hash_password, password_context, verify_password
 from app.models import Role, User
 from app.schemas.auth import UserCreate
-
-
-class DuplicateEmailError(Exception):
-    pass
 
 
 def create_user(session: Session, data: UserCreate, role: Role = Role.CLIENT) -> User:
@@ -20,7 +17,7 @@ def create_user(session: Session, data: UserCreate, role: Role = Role.CLIENT) ->
     except IntegrityError as exc:
         session.rollback()
         if session.scalar(select(User.id).where(User.email == email)) is not None:
-            raise DuplicateEmailError from exc
+            raise ConflictError("email_already_registered", "El correo ya está registrado") from exc
         raise
     return user
 

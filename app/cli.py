@@ -6,9 +6,10 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.core.database import make_engine
+from app.core.errors import ConflictError
 from app.models import Role
 from app.schemas.auth import UserCreate
-from app.services.auth import DuplicateEmailError, create_user
+from app.services.auth import create_user
 
 
 def main() -> None:
@@ -29,8 +30,8 @@ def main() -> None:
     try:
         with Session(engine) as session:
             create_user(session, data, Role(args.role))
-    except DuplicateEmailError:
-        parser.error("El correo ya está registrado")
+    except ConflictError as exc:
+        parser.error(exc.detail)
     finally:
         engine.dispose()
     print(f"Cuenta {args.role} creada para {data.email}")

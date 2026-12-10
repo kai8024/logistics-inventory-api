@@ -1,23 +1,20 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, Response, status
 from fastapi.security import OAuth2PasswordRequestForm
 
 from app.api.dependencies import AppSettings, CurrentUser, DatabaseSession, unauthorized
 from app.core.security import create_access_token
 from app.models import User
 from app.schemas.auth import Token, UserCreate, UserRead
-from app.services.auth import DuplicateEmailError, authenticate_user, create_user
+from app.services.auth import authenticate_user, create_user
 
 router = APIRouter(prefix="/auth", tags=["Autenticación"])
 
 
 @router.post("/register", response_model=UserRead, status_code=status.HTTP_201_CREATED)
 def register(data: UserCreate, session: DatabaseSession) -> User:
-    try:
-        return create_user(session, data)
-    except DuplicateEmailError as exc:
-        raise HTTPException(status.HTTP_409_CONFLICT, "El correo ya está registrado") from exc
+    return create_user(session, data)
 
 
 @router.post("/login")
