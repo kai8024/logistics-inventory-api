@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, Response, status
 
 from app.api.dependencies import (
     DatabaseSession,
-    Pagination,
+    SearchPagination,
     ResourceId,
     get_current_user,
     require_admin,
@@ -17,7 +17,7 @@ router = APIRouter(prefix="/products", tags=["Inventario"])
 
 
 @router.get("", response_model=Page[ProductRead], dependencies=[Depends(get_current_user)])
-def list_products(session: DatabaseSession, params: Pagination) -> Page[ProductRead]:
+def list_products(session: DatabaseSession, params: SearchPagination) -> Page[ProductRead]:
     return products.list_products(session, params)
 
 

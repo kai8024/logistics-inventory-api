@@ -1,8 +1,10 @@
-from fastapi import APIRouter, Depends, status
+from typing import Annotated
 
-from app.api.dependencies import CurrentUser, DatabaseSession, Pagination, ResourceId, require_staff
+from fastapi import APIRouter, Depends, Query, status
+
+from app.api.dependencies import CurrentUser, DatabaseSession, ResourceId, require_staff
 from app.models import ShippingOrder
-from app.schemas.order import OrderCreate, OrderRead, OrderStatusUpdate
+from app.schemas.order import OrderCreate, OrderPageParams, OrderRead, OrderStatusUpdate
 from app.schemas.pagination import Page
 from app.services import orders
 
@@ -10,7 +12,7 @@ router = APIRouter(prefix="/orders", tags=["Órdenes de envío"])
 
 
 @router.get("", response_model=Page[OrderRead])
-def list_orders(session: DatabaseSession, user: CurrentUser, params: Pagination) -> Page[OrderRead]:
+def list_orders(session: DatabaseSession, user: CurrentUser, params: Annotated[OrderPageParams, Query()]) -> Page[OrderRead]:
     return orders.list_orders(session, user, params)
 
 

@@ -1,19 +1,25 @@
 from collections.abc import Iterator
 from contextlib import contextmanager
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, NotFoundError
 from app.models import Product, ShippingOrder
-from app.schemas.pagination import Page, PageParams
+from app.schemas.pagination import Page, SearchPageParams
 from app.schemas.product import MAX_STOCK, ProductCreate, ProductFields, ProductRead
 from app.services.pagination import paginate
 
 
-def list_products(session: Session, params: PageParams) -> Page[ProductRead]:
-    return paginate(session, select(Product).order_by(Product.id), params, ProductRead)
+def list_products(session: Session, params: SearchPageParams) -> Page[ProductRead]:
+    query = select(Product).order_by(Product.id)
+    if params.search:
+        query = query.where(or_(
+            Product.sku.icontains(params.search, autoescape=True),
+            Product.name.icontains(params.search, autoescape=True),
+        ))
+    return paginate(session, query, params, ProductRead)
 
 
 def get_product(session: Session, product_id: int) -> Product:

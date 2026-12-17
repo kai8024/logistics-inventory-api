@@ -15,6 +15,10 @@ class UserCreate(BaseModel):
     password: Password
 
 
+class ManagedUserCreate(UserCreate):
+    role: Role
+
+
 class UserRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

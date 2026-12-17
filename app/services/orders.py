@@ -3,8 +3,8 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, NotFoundError
 from app.models import OrderStatus, Role, ShippingOrder, User
-from app.schemas.order import OrderCreate, OrderRead
-from app.schemas.pagination import Page, PageParams
+from app.schemas.order import OrderCreate, OrderPageParams, OrderRead
+from app.schemas.pagination import Page
 from app.services.pagination import paginate
 from app.services.products import change_stock
 
@@ -22,8 +22,11 @@ def visible_orders(user: User) -> Select[tuple[ShippingOrder]]:
     return query
 
 
-def list_orders(session: Session, user: User, params: PageParams) -> Page[OrderRead]:
-    return paginate(session, visible_orders(user).order_by(ShippingOrder.id), params, OrderRead)
+def list_orders(session: Session, user: User, params: OrderPageParams) -> Page[OrderRead]:
+    query = visible_orders(user).order_by(ShippingOrder.id)
+    if params.status is not None:
+        query = query.where(ShippingOrder.status == params.status)
+    return paginate(session, query, params, OrderRead)
 
 
 def get_order(session: Session, user: User, order_id: int) -> ShippingOrder:

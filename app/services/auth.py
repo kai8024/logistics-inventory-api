@@ -5,7 +5,9 @@ from sqlalchemy.orm import Session
 from app.core.errors import ConflictError
 from app.core.security import hash_password, password_context, verify_password
 from app.models import Role, User
-from app.schemas.auth import UserCreate
+from app.schemas.auth import UserCreate, UserRead
+from app.schemas.pagination import Page, SearchPageParams
+from app.services.pagination import paginate
 
 
 def create_user(session: Session, data: UserCreate, role: Role = Role.CLIENT) -> User:
@@ -34,3 +36,10 @@ def authenticate_user(session: Session, username: str, password: str) -> User | 
     if not verify_password(password, user.password_hash):
         return None
     return user
+
+
+def list_users(session: Session, params: SearchPageParams) -> Page[UserRead]:
+    query = select(User).order_by(User.id)
+    if params.search:
+        query = query.where(User.email.icontains(params.search, autoescape=True))
+    return paginate(session, query, params, UserRead)

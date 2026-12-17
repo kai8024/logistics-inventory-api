@@ -9,11 +9,11 @@ from app.core.config import Settings
 from app.core.database import get_session
 from app.core.security import read_access_token
 from app.models import Role, User
-from app.schemas.pagination import PageParams
+from app.schemas.pagination import SearchPageParams
 
 DatabaseSession = Annotated[Session, Depends(get_session)]
 ResourceId = Annotated[int, Path(ge=1, le=2_147_483_647)]
-Pagination = Annotated[PageParams, Query()]
+SearchPagination = Annotated[SearchPageParams, Query()]
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="auth/login", auto_error=False)
 
 

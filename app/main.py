@@ -5,9 +5,11 @@ from fastapi import FastAPI
 from sqlalchemy.orm import sessionmaker
 
 from app.api.auth import router as auth_router
+from app.api.dashboard import router as dashboard_router
 from app.api.health import router as health_router
 from app.api.orders import router as orders_router
 from app.api.products import router as products_router
+from app.api.users import router as users_router
 from app.core.config import Settings
 from app.core.database import make_engine
 from app.core.errors import register_error_handlers
@@ -32,6 +34,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(auth_router)
     application.include_router(products_router)
     application.include_router(orders_router)
+    application.include_router(dashboard_router)
+    application.include_router(users_router)
     return application
 
 

@@ -4,6 +4,7 @@ from typing import Annotated
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from app.models import OrderStatus
+from app.schemas.pagination import PageParams
 
 PositiveInteger = Annotated[int, Field(ge=1, le=2_147_483_647, strict=True)]
 
@@ -22,6 +23,10 @@ class OrderStatusUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     status: OrderStatus
+
+
+class OrderPageParams(PageParams):
+    status: OrderStatus | None = None
 
 
 class OrderRead(BaseModel):
