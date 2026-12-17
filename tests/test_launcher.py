@@ -1,7 +1,10 @@
+import io
+import sys
 from pathlib import Path
 
 from app.demo_credentials import ensure_credentials, read_credentials
 from launcher.core import ensure_configuration
+from launcher.main import configure_console
 
 
 def test_portable_configuration_is_created_once(tmp_path: Path, monkeypatch) -> None:
@@ -29,3 +32,14 @@ def test_demo_file_contains_three_distinct_reusable_accounts(tmp_path: Path) -> 
     with path.open(encoding="utf-8") as file:
         assert read_credentials(file) == first
     assert ensure_credentials(path) == first
+
+
+def test_console_supports_unicode_docker_progress(monkeypatch) -> None:
+    raw = io.BytesIO()
+    stream = io.TextIOWrapper(raw, encoding="cp1252", newline="\n")
+    monkeypatch.setattr(sys, "stdout", stream)
+    monkeypatch.setattr(sys, "stderr", None)
+    configure_console()
+    print("Compilación ━━━━━━ ✓")
+    stream.flush()
+    assert raw.getvalue().decode("utf-8") == "Compilación ━━━━━━ ✓\n"

@@ -12,6 +12,12 @@ from app import __version__
 from launcher.core import LauncherError, LocalLauncher, installation_directory
 
 
+def configure_console() -> None:
+    for stream in (sys.stdout, sys.stderr):
+        if stream is not None and hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
+
+
 class LauncherWindow:
     def __init__(self, root: Tk) -> None:
         self.root = root
@@ -106,6 +112,7 @@ class LauncherWindow:
 
 
 def main() -> int:
+    configure_console()
     parser = argparse.ArgumentParser(description="Lanzador local de Nexo Logístico")
     parser.add_argument("action", nargs="?", choices=["start", "stop", "status", "open", "credentials"])
     parser.add_argument("--no-browser", action="store_true", help="Iniciar los servicios sin abrir el navegador")
