@@ -1,14 +1,20 @@
-# API de Gestión Logística e Inventario
+# Nexo Logístico · Gestión Logística e Inventario
 
-API REST para gestionar un catálogo, ajustar existencias y seguir órdenes de envío. Cada orden solicita una cantidad de un producto. La API descuenta esa cantidad y registra la orden en una sola transacción. Cuando el stock es insuficiente, la solicitud devuelve `409 Conflict` y conserva las existencias.
+Aplicación web responsive y API REST para gestionar un catálogo, ajustar existencias y seguir órdenes de envío. Cada orden solicita una cantidad de un producto. La API descuenta esa cantidad y registra la orden en una sola transacción. Cuando el stock es insuficiente, la solicitud devuelve `409 Conflict` y conserva las existencias.
+
+- **Administrador:** panel de indicadores, inventario, gestión de cuentas y seguimiento de órdenes.
+- **Operador:** inventario, registro de órdenes y actualización de estados.
+- **Cliente:** catálogo, solicitudes de envío y seguimiento de sus propias órdenes.
 
 ## Arquitectura
 
 ```mermaid
 flowchart LR
-    Consumer["Cliente HTTP / Swagger UI"] --> Routes
+    Consumer["Navegador"] --> Web
+    Client["Cliente HTTP / Swagger UI"] --> Routes
     Database[("PostgreSQL")]
-    subgraph Application["FastAPI · contenedor Docker"]
+    subgraph Application["Nexo Logístico · contenedor Docker"]
+        Web["React · TypeScript · Tailwind CSS"] --> Routes
         Routes["app/api · rutas y dependencias"]
         Schemas["app/schemas · validación Pydantic"]
         Core["app/core · sesión, JWT y errores"]
@@ -27,12 +33,13 @@ La aplicación ejecuta `Base.metadata.create_all` al iniciar para crear las tabl
 
 | Capa | Tecnología |
 | --- | --- |
+| Interfaz web | React, TypeScript, Vite y Tailwind CSS |
 | Servidor HTTP | Python 3.11+, FastAPI y Uvicorn |
 | Validación | Pydantic v2 y Pydantic Settings |
 | Persistencia | PostgreSQL, SQLAlchemy 2.0 y Psycopg 3 |
 | Autenticación | JWT firmado con PyJWT y contraseñas con Passlib y bcrypt-SHA256 |
-| Desarrollo y despliegue | Docker Compose para PostgreSQL local, Docker para Render y Neon para PostgreSQL remoto |
-| Pruebas | Pytest, HTTPX y SQLite en memoria |
+| Desarrollo y despliegue | Docker Compose para la aplicación local, Docker para Render y Neon para PostgreSQL remoto |
+| Pruebas | Pytest, HTTPX y SQLite en memoria. Playwright para los flujos web |
 
 ## Instalación local
 
@@ -70,6 +77,29 @@ Reemplaza el valor de `SECRET_KEY` en `.env` con la clave generada. El `DATABASE
 | `SECRET_KEY` | Requerida. Clave de firma JWT, de al menos 32 caracteres. |
 | `ACCESS_TOKEN_MINUTES` | Opcional. Duración del JWT en minutos, con valor predeterminado de `30`. |
 | `PORT` | Puerto HTTP del contenedor. Render lo define y Docker usa `8000` por defecto. |
+| `WEB_PORT` | Opcional. Puerto publicado en desarrollo por Compose, con valor predeterminado `8002`. |
+
+### Ejecutar la aplicación web completa
+
+Con `.env` configurado y Docker Desktop activo, construye la interfaz y la API y espera a que PostgreSQL y el servicio web estén saludables.
+
+```bash
+docker compose --profile web up -d --build --wait web
+```
+
+Genera las cuentas de demostración desde la raíz del repositorio con el entorno virtual activo.
+
+```bash
+python -m app.demo
+```
+
+En PowerShell usa `.\.venv\Scripts\python.exe -m app.demo`. El comando genera tres cuentas, una de cada rol, con contraseñas aleatorias en `credenciales_usuarios.txt`. El archivo es local y está excluido de Git y del contenedor. Las ejecuciones posteriores reutilizan las mismas cuentas.
+
+Accede a la aplicación en [http://127.0.0.1:8002](http://127.0.0.1:8002) y usa el correo y la contraseña del rol que quieras probar. Swagger continúa disponible en `/docs`.
+
+Para detener los contenedores conservando los datos, ejecuta `docker compose --profile web stop`.
+
+### Desarrollo de la API y de la interfaz
 
 Inicia la base de datos y espera a que pase su comprobación de salud.
 
@@ -86,6 +116,15 @@ python -m uvicorn app.main:app --reload
 En PowerShell, ejecuta `.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload` con el intérprete del entorno virtual.
 
 Abre [Swagger UI](http://127.0.0.1:8000/docs) o [ReDoc](http://127.0.0.1:8000/redoc). `GET /health` ejecuta una consulta contra la base de datos y responde `200` con `{"status":"ok"}` cuando está disponible. Si falla la consulta, responde `503`.
+
+Para editar la interfaz con recarga automática, instala Node.js 22 o posterior y ejecuta desde `frontend/`.
+
+```bash
+npm ci
+npm run dev
+```
+
+Vite usa por defecto `http://127.0.0.1:8000` como API. Si usas otro puerto, define `VITE_API_TARGET` en `frontend/.env.local`. Accede a Vite en [http://127.0.0.1:5173](http://127.0.0.1:5173). `npm run build` genera `frontend/dist`, que FastAPI sirve en `/` cuando existe.
 
 ### Cuentas internas
 
@@ -106,6 +145,8 @@ El registro público asigna siempre el rol `cliente`. El login recibe `username`
 | `POST /auth/register` | Público | Crea una cuenta `cliente`. |
 | `POST /auth/login` | Público | Emite un JWT de acceso. |
 | `GET /auth/me` | Autenticado | Devuelve el perfil de la cuenta. |
+| `GET /dashboard` | Autenticado | Indicadores de inventario y órdenes según el rol. |
+| `GET /users`, `POST /users` | `admin` | Consulta y crea cuentas con el rol indicado. |
 | `GET /products`, `GET /products/{id}` | Autenticado | Consulta el catálogo y el stock. |
 | `POST /products` | `admin`, `operador` | Crea un producto con un SKU único y stock inicial. |
 | `PUT /products/{id}` | `admin`, `operador` | Reemplaza el SKU, el nombre y la descripción del producto. |
@@ -117,7 +158,7 @@ El registro público asigna siempre el rol `cliente`. El login recibe `username`
 
 El flujo de envío es `pendiente` → `en_transito` → `entregado`. Repetir el estado actual devuelve la orden y una transición que omite o retrocede estados devuelve `409`.
 
-Los listados ordenan por ID ascendente y aceptan `page` desde 1 y `page_size` entre 1 y 100. El tamaño predeterminado es 20 y la respuesta contiene `items`, `page`, `page_size` y `total`. Los errores incluyen `code` y `detail`. Las validaciones `422` devuelven en `detail` una lista con la ubicación, el mensaje y el tipo de cada error.
+Los listados ordenan por ID ascendente y aceptan `page` desde 1 y `page_size` entre 1 y 100. El tamaño predeterminado es 20 y la respuesta contiene `items`, `page`, `page_size` y `total`. Los productos y los usuarios admiten `search`, y las órdenes admiten `status`. Los errores incluyen `code` y `detail`. Las validaciones `422` devuelven en `detail` una lista con la ubicación, el mensaje y el tipo de cada error.
 
 ## Ejemplos con curl
 
@@ -193,12 +234,16 @@ curl -fsS -X PATCH "$API_URL/orders/$ORDER_ID/status" \
 
 ### 2. Crear el Web Service en Render
 
+El archivo `render.yaml` define un Blueprint que puede crear el servicio Docker en el plan gratuito. Selecciona **New → Blueprint** en Render, conecta este repositorio y proporciona `DATABASE_URL` cuando se solicite. Render genera `SECRET_KEY` automáticamente. [Blueprints de Render](https://render.com/docs/blueprint-spec)
+
+También puedes crear el servicio manualmente mediante los siguientes pasos.
+
 1. En el dashboard de Render, elige **New → Web Service**, conecta GitHub y selecciona `logistics-inventory-api`. [Creación de un servicio desde GitHub](https://render.com/docs/your-first-deploy)
 2. Configura la rama `main`, selecciona `Docker` en **Language** y conserva la raíz del repositorio como directorio de trabajo. Usa el `Dockerfile` de la raíz y deja **Docker Command** vacío para que se ejecute el `CMD` de la imagen. [Despliegue con Docker en Render](https://render.com/docs/docker)
 3. Selecciona **Free** para una demostración. Considera el tiempo de arranque tras la inactividad y los límites de tráfico hacia servicios externos en este plan. [Límites del plan gratuito de Render](https://render.com/docs/free)
 4. Agrega `DATABASE_URL` con la URL de Neon y `SECRET_KEY` con una clave nueva generada con `python -c "import secrets; print(secrets.token_urlsafe(48))"`. Uvicorn escucha en `0.0.0.0` y usa el `PORT` que publica Render. [Configuración de puertos de Render](https://render.com/docs/web-services#port-binding)
 5. Pulsa **Deploy**. En **Settings → Health Checks**, configura `/health` y guarda. Revisa los logs del primer arranque para confirmar que la API se conectó a Neon. [Health checks en Render](https://render.com/docs/health-checks)
-6. Copia el dominio `onrender.com` que Render asigna al servicio y comprueba `/health` y `/docs`.
+6. Copia el dominio `onrender.com` que Render asigna al servicio y abre `/` para utilizar la interfaz web. Comprueba `/health` y `/docs`.
 
 ```bash
 API_URL=https://tu-servicio.onrender.com
@@ -219,6 +264,8 @@ unset DATABASE_URL
 
 Prueba el login contra la URL pública y repite el flujo de inventario y envíos con la cuenta recién creada.
 
+Para habilitar los tres perfiles de demostración en el despliegue, usa `python -m app.demo` en el paso anterior, con la URL de Neon cargada en `DATABASE_URL`. El comando reutiliza `credenciales_usuarios.txt` si ya existe.
+
 ## Pruebas automatizadas
 
 ```bash
@@ -226,4 +273,14 @@ python -m pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-En PowerShell, ejecuta ambos comandos con `.\.venv\Scripts\python.exe`. La suite usa una instancia de SQLite en memoria por aplicación de prueba. Comprueba registro, login, permisos, paginación, transiciones de envío e integridad del descuento de stock cuando falla la creación de una orden.
+En PowerShell, ejecuta ambos comandos con `.\.venv\Scripts\python.exe`. La suite usa una instancia de SQLite en memoria por aplicación de prueba. Comprueba registro, login, permisos, paginación, métricas, administración de usuarios, transiciones de envío e integridad del descuento de stock cuando falla la creación de una orden.
+
+La prueba de navegador crea cuentas y datos temporales para comprobar el flujo de los tres roles. Desde `frontend/` instala las dependencias, compila el proyecto e instala el navegador de prueba.
+
+```bash
+npm ci
+npm run build
+npx playwright install chromium
+```
+
+Regresa a la raíz y ejecuta `python -m tests.run_web`. Puedes usar `--postgres` para realizar la prueba contra un esquema temporal de la base PostgreSQL configurada. Los datos de prueba se eliminan al terminar. En PowerShell, puedes definir `E2E_BROWSER_PATH` con la ruta a Chrome o Edge para utilizar el navegador instalado.
