@@ -6,6 +6,8 @@ credenciales_usuarios.txt
 node_modules/
 playwright-report/
 test-results/
+release/
+nexo-lanzador.log
 
 # Virtual environments and Python bytecode
 .venv/

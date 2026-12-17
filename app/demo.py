@@ -1,8 +1,7 @@
 """Provision the three demonstration accounts from a private local text file."""
 
-from configparser import ConfigParser
-from pathlib import Path
-from secrets import token_hex, token_urlsafe
+import argparse
+import sys
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -10,39 +9,30 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings
 from app.core.database import make_engine
 from app.core.security import verify_password
+from app.demo_credentials import CREDENTIALS, SECTIONS, DemoAccount, ensure_credentials, read_credentials
 from app.models import Base, Role, User
 from app.schemas.auth import UserCreate
 from app.services.auth import create_user
 
-CREDENTIALS = Path("credenciales_usuarios.txt")
-ROLE_NAMES = {Role.ADMIN: "Administrador", Role.OPERATOR: "Operador", Role.CLIENT: "Cliente"}
+ROLE_NAMES = {Role(role): name for role, name in SECTIONS.items()}
 
 
 def read_or_create_credentials() -> dict[Role, UserCreate]:
-    config = ConfigParser(interpolation=None)
-    config.optionxform = str
-    if CREDENTIALS.exists():
-        with CREDENTIALS.open(encoding="utf-8") as file:
-            config.read_file(file)
-    else:
-        suffix = token_hex(3)
-        for role, name in ROLE_NAMES.items():
-            config[name] = {
-                "Usuario": f"{role.value}.demo.{suffix}@example.com",
-                "Contraseña": token_urlsafe(24),
-            }
-        with CREDENTIALS.open("x", encoding="utf-8") as file:
-            file.write("# Nexo Logístico - Cuentas de demostración privadas\n\n")
-            config.write(file)
+    return validate_credentials(ensure_credentials())
 
+
+def validate_credentials(accounts: dict[str, DemoAccount]) -> dict[Role, UserCreate]:
     return {
-        role: UserCreate(email=config[name]["Usuario"], password=config[name]["Contraseña"])
-        for role, name in ROLE_NAMES.items()
+        Role(role): UserCreate(email=account.email, password=account.password)
+        for role, account in accounts.items()
     }
 
 
 def main() -> None:
-    credentials = read_or_create_credentials()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--stdin", action="store_true", help="Leer el archivo de credenciales por entrada estándar")
+    args = parser.parse_args()
+    credentials = validate_credentials(read_credentials(sys.stdin)) if args.stdin else read_or_create_credentials()
     engine = make_engine(Settings().database_url)
     try:
         Base.metadata.create_all(bind=engine)
@@ -55,7 +45,9 @@ def main() -> None:
                     raise RuntimeError(f"La cuenta {data.email} ya existe con otras credenciales")
     finally:
         engine.dispose()
-    print(f"Las tres cuentas de demostración están disponibles. Archivo: {CREDENTIALS.resolve()}")
+    print("Las tres cuentas de demostración están disponibles.")
+    if not args.stdin:
+        print(f"Archivo: {CREDENTIALS.resolve()}")
 
 
 if __name__ == "__main__":

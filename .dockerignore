@@ -5,6 +5,10 @@
 **/.env
 **/.env.*
 credenciales_usuarios.txt
+release
+nexo-lanzador.log
+launcher
+requirements-release.txt
 .venv
 venv
 **/__pycache__

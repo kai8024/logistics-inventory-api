@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import sessionmaker
 
+from app import __version__
 from app.api.auth import router as auth_router
 from app.api.dashboard import router as dashboard_router
 from app.api.health import router as health_router
@@ -32,7 +33,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         finally:
             engine.dispose()
 
-    application = FastAPI(title="API de Gestión Logística e Inventario", lifespan=lifespan)
+    application = FastAPI(title="API de Gestión Logística e Inventario", version=__version__, lifespan=lifespan)
     register_error_handlers(application)
     application.include_router(health_router)
     application.include_router(auth_router)
