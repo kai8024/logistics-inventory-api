@@ -1,7 +1,9 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import sessionmaker
 
 from app.api.auth import router as auth_router
@@ -14,6 +16,8 @@ from app.core.config import Settings
 from app.core.database import make_engine
 from app.core.errors import register_error_handlers
 from app.models import Base
+
+FRONTEND_DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -36,6 +40,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(orders_router)
     application.include_router(dashboard_router)
     application.include_router(users_router)
+    if (FRONTEND_DIST / "index.html").is_file():
+        application.mount("/", StaticFiles(directory=FRONTEND_DIST, html=True), name="frontend")
     return application
 
 
