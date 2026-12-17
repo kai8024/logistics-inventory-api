@@ -67,7 +67,7 @@ export default function Dashboard({ user, token, goToOrders, goToProducts }: { u
         <article className="panel recent-panel">
           <header className="panel-heading"><div><h2>Órdenes recientes</h2><p>Últimas solicitudes de envío</p></div><button className="text-link" onClick={goToOrders}>Ver todas</button></header>
           {data.recent_orders.length === 0 ? <Empty title="Aún no hay órdenes" description="Las nuevas solicitudes aparecerán aquí." action={<button className="button secondary" onClick={() => setModal('order')}>Crear una orden</button>} /> : <div className="table-scroll"><table className="data-table recent-table"><thead><tr><th>Orden</th><th>Producto</th><th>Fecha</th><th>Estado</th></tr></thead><tbody>
-            {data.recent_orders.map(order => <tr key={order.id}><td className="table-primary">{orderNumber(order.id)}</td><td>{names[order.product_id] || `Producto #${order.product_id}`}</td><td>{formatDate(order.created_at)}</td><td><StatusBadge status={order.status} /></td></tr>)}
+            {data.recent_orders.map(order => <tr key={order.id}><td data-label="Orden" className="table-primary">{orderNumber(order.id)}</td><td data-label="Producto">{names[order.product_id] || `Producto #${order.product_id}`}</td><td data-label="Fecha">{formatDate(order.created_at)}</td><td data-label="Estado"><StatusBadge status={order.status} /></td></tr>)}
           </tbody></table></div>}
         </article>
         <StatusChart data={data} />

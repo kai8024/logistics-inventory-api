@@ -43,7 +43,7 @@ export function StockForm({ token, product, onClose, onSuccess }: FormProps & { 
       <div className="dialog-fields">
         <Notice message={submission.error} error />
         <div className="stock-preview"><span>Existencias actuales</span><strong>{formatNumber(product.stock)} uds.</strong></div>
-        <label className="field">Tipo de movimiento<select value={kind} onChange={event => setKind(event.target.value as 'in' | 'out')}><option value="in">Entrada de stock</option><option value="out">Salida de stock</option></select></label>
+        <label className="field">Tipo de movimiento<select aria-label="Tipo de movimiento" value={kind} onChange={event => setKind(event.target.value as 'in' | 'out')}><option value="in">Entrada de stock</option><option value="out">Salida de stock</option></select></label>
         <label className="field">Cantidad<input type="number" required min={1} max={kind === 'out' ? product.stock : 2147483647 - product.stock} step={1} value={amount} onChange={event => setAmount(event.target.value)} /></label>
         <div className="stock-preview"><span>Existencias resultantes</span><strong>{formatNumber(product.stock + delta)} uds.</strong></div>
       </div>
@@ -117,7 +117,7 @@ export function UserForm({ token, onClose, onSuccess }: FormProps) {
         <Notice message={submission.error} error />
         <label className="field">Correo electrónico<input type="email" value={email} required onChange={event => setEmail(event.target.value)} placeholder="usuario@empresa.com" /></label>
         <label className="field">Contraseña<input type="password" autoComplete="new-password" value={password} required minLength={12} maxLength={128} onChange={event => setPassword(event.target.value)} placeholder="Mínimo 12 caracteres" /></label>
-        <label className="field">Rol<select value={role} onChange={event => setRole(event.target.value as Role)}>{Object.entries(roleLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+        <label className="field">Rol<select aria-label="Rol" value={role} onChange={event => setRole(event.target.value as Role)}>{Object.entries(roleLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
       </div>
       <FormActions label="Crear usuario" busy={submission.busy} onClose={onClose} />
     </form>
