@@ -6,6 +6,23 @@ Aplicación web responsive y API REST para gestionar un catálogo, ajustar exist
 - **Operador:** inventario, registro de órdenes y actualización de estados.
 - **Cliente:** catálogo, solicitudes de envío y seguimiento de sus propias órdenes.
 
+## Versión para Windows
+
+Descarga el paquete ZIP de la [versión estable](https://github.com/kai8024/logistics-inventory-api/releases). Instala Docker Desktop con Docker Compose v2, extrae toda la carpeta y abre `NexoLogistico.exe`.
+
+Pulsa **Iniciar** en el lanzador para construir y arrancar los servicios. El primer arranque requiere conexión a Internet para descargar las imágenes y dependencias. El lanzador genera `.env` con una clave propia y selecciona puertos locales disponibles. Abre el navegador al completar el arranque y permite consultar `credenciales_usuarios.txt` o detener los servicios conservando sus datos.
+
+El paquete incluye además `NexoLogistico-CLI.exe` para iniciar, consultar y detener los servicios desde PowerShell, sin instalar Python ni Node.js en el equipo.
+
+```powershell
+.\NexoLogistico-CLI.exe start
+.\NexoLogistico-CLI.exe status
+.\NexoLogistico-CLI.exe credentials
+.\NexoLogistico-CLI.exe stop
+```
+
+Los ejecutables se utilizan desde la carpeta extraída del paquete. Docker Desktop ejecuta la API y PostgreSQL. El código fuente, los artefactos de la interfaz, el lanzador y los archivos de configuración se incluyen en el paquete, mientras que las cuentas y claves se generan en el equipo que lo ejecute.
+
 ## Arquitectura
 
 ```mermaid
@@ -78,6 +95,7 @@ Reemplaza el valor de `SECRET_KEY` en `.env` con la clave generada. El `DATABASE
 | `ACCESS_TOKEN_MINUTES` | Opcional. Duración del JWT en minutos, con valor predeterminado de `30`. |
 | `PORT` | Puerto HTTP del contenedor. Render lo define y Docker usa `8000` por defecto. |
 | `WEB_PORT` | Opcional. Puerto publicado en desarrollo por Compose, con valor predeterminado `8002`. |
+| `DB_PORT` | Opcional. Puerto local de PostgreSQL, con valor predeterminado `5432`. Ajusta también `DATABASE_URL` cuando conectes desde el equipo anfitrión. |
 
 ### Ejecutar la aplicación web completa
 
@@ -284,3 +302,14 @@ npx playwright install chromium
 ```
 
 Regresa a la raíz y ejecuta `python -m tests.run_web`. Puedes usar `--postgres` para realizar la prueba contra un esquema temporal de la base PostgreSQL configurada. Los datos de prueba se eliminan al terminar. En PowerShell, puedes definir `E2E_BROWSER_PATH` con la ruta a Chrome o Edge para utilizar el navegador instalado.
+
+## Construir el paquete de release
+
+En Windows x64, con Python, Node.js y Git disponibles, ejecuta desde la raíz del repositorio con el entorno virtual activo y los cambios publicados en Git.
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-release.txt
+.\.venv\Scripts\python.exe -m launcher.build_release
+```
+
+Los dos ejecutables, el ZIP portable y su manifiesto SHA-256 se generan en `release/v1.0.0/`. El historial de la versión está en [CHANGELOG.md](CHANGELOG.md).
